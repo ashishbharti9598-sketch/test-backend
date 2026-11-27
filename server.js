@@ -36,57 +36,29 @@ app.get("/test-db", async (req, res) => {
   }
 });
 
-// Get gallery images
-app.get("/gallery_images", async (req, res) => {
-  try {
-    const result = await db.query("SELECT * FROM gallery_images");
-    res.json(result.rows);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-});
 
-// Get gallery image by ID
-app.get("/gallery_images/:id", async (req, res) => {
-  try {
-    const id = parseInt(req.params.id, 10);
-
-    if (!Number.isInteger(id)) {
-      return res.status(400).json({ error: "Invalid image ID" });
-    }
-
-    const result = await db.query(
-      "SELECT * FROM gallery_images WHERE id = $1",
-      [id]
-    );
-
-    if (result.rows.length > 0) {
-      res.json(result.rows[0]);
-    } else {
-      res.status(404).json({ message: "Image not found" });
-    }
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-});
-
-// GET all gallery images
+// ========================================
+// GET: Fetch all gallery images
+// ========================================
 app.get("/gallery_images", async (req, res) => {
   try {
     const result = await db.query(
       "SELECT * FROM gallery_images ORDER BY id DESC"
     );
 
-    res.json(result.rows);
+    res.status(200).json(result.rows);
   } catch (error) {
     console.error("Fetch gallery error:", error.message);
-    res.status(500).json({ error: "Failed to fetch gallery images" });
+    res.status(500).json({
+      error: "Failed to fetch gallery images"
+    });
   }
 });
 
-// GET single gallery image
+
+// ========================================
+// GET: Fetch gallery image by ID
+// ========================================
 app.get("/gallery_images/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -97,20 +69,27 @@ app.get("/gallery_images/:id", async (req, res) => {
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: "Image not found" });
+      return res.status(404).json({
+        error: "Image not found"
+      });
     }
 
-    res.json(result.rows[0]);
+    res.status(200).json(result.rows[0]);
   } catch (error) {
     console.error("Get image error:", error.message);
-    res.status(500).json({ error: "Failed to fetch image" });
+    res.status(500).json({
+      error: "Failed to fetch image"
+    });
   }
 });
 
-// POST - Add new gallery image
+
+// ========================================
+// POST: Add new gallery image
+// ========================================
 app.post("/gallery_images", async (req, res) => {
   try {
-    const { title, address } = req.body;
+    const { title, address, full_desc } = req.body;
 
     if (!address || typeof address !== "string" || !address.trim()) {
       return res.status(400).json({
@@ -119,10 +98,15 @@ app.post("/gallery_images", async (req, res) => {
     }
 
     const result = await db.query(
-      `INSERT INTO gallery_images (title, address, full_desc)
+      `INSERT INTO gallery_images
+       (title, address, full_desc)
        VALUES ($1, $2, $3)
        RETURNING *`,
-      [title?.trim() || "Untitled", address.trim()]
+      [
+        title?.trim() || "Untitled",
+        address.trim(),
+        full_desc?.trim() || ""
+      ]
     );
 
     res.status(201).json({
@@ -130,13 +114,19 @@ app.post("/gallery_images", async (req, res) => {
       message: "Image added successfully",
       image: result.rows[0]
     });
+
   } catch (error) {
     console.error("Add image error:", error.message);
-    res.status(500).json({ error: "Failed to add image" });
+    res.status(500).json({
+      error: "Failed to add image"
+    });
   }
 });
 
-// PUT - Update gallery image
+
+// ========================================
+// PUT: Update gallery image
+// ========================================
 app.put("/gallery_images/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -150,28 +140,43 @@ app.put("/gallery_images/:id", async (req, res) => {
 
     const result = await db.query(
       `UPDATE gallery_images
-       SET title = $1, address = $2, full_desc = $3,
+       SET title = $1,
+           address = $2,
+           full_desc = $3
        WHERE id = $4
        RETURNING *`,
-      [title?.trim() || "Untitled", address.trim(), id]
+      [
+        title?.trim() || "Untitled",
+        address.trim(),
+        full_desc?.trim() || "",
+        id
+      ]
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: "Image not found" });
+      return res.status(404).json({
+        error: "Image not found"
+      });
     }
 
-    res.json({
+    res.status(200).json({
       success: true,
       message: "Image updated successfully",
       image: result.rows[0]
     });
+
   } catch (error) {
     console.error("Update image error:", error.message);
-    res.status(500).json({ error: "Failed to update image" });
+    res.status(500).json({
+      error: "Failed to update image"
+    });
   }
 });
 
-// DELETE - Delete gallery image
+
+// ========================================
+// DELETE: Delete gallery image
+// ========================================
 app.delete("/gallery_images/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -182,17 +187,22 @@ app.delete("/gallery_images/:id", async (req, res) => {
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: "Image not found" });
+      return res.status(404).json({
+        error: "Image not found"
+      });
     }
 
-    res.json({
+    res.status(200).json({
       success: true,
       message: "Image deleted successfully",
       image: result.rows[0]
     });
+
   } catch (error) {
     console.error("Delete image error:", error.message);
-    res.status(500).json({ error: "Failed to delete image" });
+    res.status(500).json({
+      error: "Failed to delete image"
+    });
   }
 });
 
