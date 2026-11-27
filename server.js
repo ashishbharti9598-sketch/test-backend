@@ -119,8 +119,8 @@ app.post("/gallery_images", async (req, res) => {
     }
 
     const result = await db.query(
-      `INSERT INTO gallery_images (title, address)
-       VALUES ($1, $2)
+      `INSERT INTO gallery_images (title, address, full_desc)
+       VALUES ($1, $2, $3)
        RETURNING *`,
       [title?.trim() || "Untitled", address.trim()]
     );
@@ -140,7 +140,7 @@ app.post("/gallery_images", async (req, res) => {
 app.put("/gallery_images/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, address } = req.body;
+    const { title, address, full_desc } = req.body;
 
     if (!address || typeof address !== "string" || !address.trim()) {
       return res.status(400).json({
@@ -150,8 +150,8 @@ app.put("/gallery_images/:id", async (req, res) => {
 
     const result = await db.query(
       `UPDATE gallery_images
-       SET title = $1, address = $2
-       WHERE id = $3
+       SET title = $1, address = $2, full_desc = $3,
+       WHERE id = $4
        RETURNING *`,
       [title?.trim() || "Untitled", address.trim(), id]
     );
