@@ -1100,6 +1100,83 @@ app.patch("/work-applications/:id", async (req, res) => {
     }
 });
 
+// POST: Save a new contact message
+app.post("/messages", async (req, res) => {
+    try {
+        const { name, email, phone, subject, msg } = req.body;
+
+        // Validate required fields
+        if (!name?.trim() || !email?.trim() ||
+            !subject?.trim() || !msg?.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Name, email, subject and message are required."
+            });
+        }
+
+        if (name.length > 100 || email.length > 255 ||
+            subject.length > 200 || msg.length > 10000 ||
+            (phone && phone.length > 20)) {
+            return res.status(400).json({
+                success: false,
+                message: "One or more fields exceed the allowed length."
+            });
+        }
+
+        const result = await db.query(
+            `INSERT INTO messages
+                (name, email, phone, subject, msg)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING id, name, email, phone, subject, msg, status, created_at`,
+            [
+                name.trim(),
+                email.trim(),
+                phone?.trim() || null,
+                subject.trim(),
+                msg.trim()
+            ]
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: "Contact message saved successfully.",
+            data: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("POST /messages error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to save contact message."
+        });
+    }
+});
+
+
+// GET: Fetch all messages for the admin dashboard
+app.get("/messages", async (req, res) => {
+    try {
+        const result = await db.query(
+            `SELECT id, name, email, phone, subject, msg, status, created_at
+             FROM messages
+             ORDER BY created_at DESC`
+        );
+
+        return res.status(200).json({
+            success: true,
+            messages: result.rows
+        });
+
+    } catch (error) {
+        console.error("GET /messages error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to fetch messages."
+        });
+    }
+});
 
 
 app.listen(PORT, "0.0.0.0", () => {
